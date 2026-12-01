@@ -6,4 +6,4 @@ sandbox Ubuntu-LTS
 
 echo stop > D:\shutdown.txt
 
-#COBRA-123-ACC sesua format biasa
+#COBRA-123-ACC sesuai format biasa/case sensitive
