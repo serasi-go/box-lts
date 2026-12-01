@@ -48,22 +48,24 @@ jobs:
       - name: 4. Setup VNC & Web Access (noVNC) for Firefox
         shell: pwsh
         run: |
-          # 1. Install TightVNC via Chocolatey + aktifkan AllowLoopback untuk noVNC
-          choco install tightvnc -y --install-arguments="ADDLOCAL=Server SERVER_REGISTER_AS_SERVICE=1 SERVER_ADD_FIREWALL_EXCEPTION=1 SET_USEVNCAUTHENTICATION=1 VALUE_OF_USEVNCAUTHENTICATION=1 SET_PASSWORD=1 VALUE_OF_PASSWORD=123456 SET_ALLOWLOOPBACK=1 VALUE_OF_ALLOWLOOPBACK=1"
+          # 1. Install TightVNC & QRes (untuk ubah resolusi layar) via Chocolatey
+          choco install tightvnc qres -y --install-arguments="ADDLOCAL=Server SERVER_REGISTER_AS_SERVICE=1 SERVER_ADD_FIREWALL_EXCEPTION=1 SET_USEVNCAUTHENTICATION=1 VALUE_OF_USEVNCAUTHENTICATION=1 SET_PASSWORD=1 VALUE_OF_PASSWORD=123456 SET_ALLOWLOOPBACK=1 VALUE_OF_ALLOWLOOPBACK=1"
 
-          # 2. Pastikan AllowLoopback aktif di Registry & restart service
+          # 2. Ubah resolusi layar Windows ke Full HD (1920x1080)
+          qres /x:1920 /y:1080
+
+          # 3. Pastikan AllowLoopback aktif di Registry & restart service
           Set-ItemProperty -Path "HKLM:\SOFTWARE\TightVNC\Server" -Name "AllowLoopback" -Value 1 -Type DWord -ErrorAction SilentlyContinue
           Restart-Service tvnserver
 
-          # 3. Install Websockify & Clone noVNC (menggunakan variabel agar URL tidak terpotong)
+          # 4. Install Websockify & Clone noVNC
           pip install websockify
           $hostUrl = "https://github.com"
           $repoPath = "novnc/noVNC.git"
           git clone --depth 1 "$hostUrl/$repoPath" C:\noVNC
 
-          # 4. Buka Port 6080 di Firewall Windows
+          # 5. Buka Port 6080 di Firewall Windows
           New-NetFirewallRule -DisplayName "noVNC" -Direction Inbound -LocalPort 6080 -Protocol TCP -Action Allow
-
          
       - name: 5. Keep Server Alive (Max 6 Hours)
         shell: pwsh
