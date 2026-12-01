@@ -15,6 +15,12 @@ jobs:
             Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
             Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -name "UserAuthentication" -Value 0
 
+            # Aktifkan layanan suara Windows agar audio jalan saat memakai RDP (mstsc)
+            Set-Service -Name "AudioEndpointBuilder" -StartupType Automatic
+            Set-Service -Name "Audiosrv" -StartupType Automatic
+            Start-Service -Name "AudioEndpointBuilder"
+            Start-Service -Name "Audiosrv"
+
       - name: 2. Create Admin Account
         env:
           RDP_PASS: ${{ secrets.RDP_PASSWORD }}
