@@ -1,4 +1,4 @@
-name: Windows2025_RDP
+name: Win2025_NOVNC
 
 on:
   workflow_dispatch:
