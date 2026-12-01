@@ -46,8 +46,13 @@ jobs:
             Write-Host "==================================================" -ForegroundColor Green
 
       - name: 4. Keep Server Alive (Max 6 Hours)
+        shell: pwsh
         run: |
-            for ($i = 1; $i -le 355; $i++) {
-              Start-Sleep -Seconds 60
-              Write-Host "[$i/355] Server running..."
+          for ($i = 1; $i -le 355; $i++) {
+            if (Test-Path "D:\shutdown.txt") {
+              Write-Host "File D:\shutdown.txt ditemukan. Menghentikan RDP dan runner..."
+              break
             }
+            Start-Sleep -Seconds 60
+            Write-Host "[$i/355] Server running..."
+          }
