@@ -5,3 +5,5 @@ sandbox Ubuntu-LTS
 #create stop.bat
 
 echo stop > D:\shutdown.txt
+
+#COBRA-123-ACC sesua format biasa
