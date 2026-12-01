@@ -1,4 +1,4 @@
-name: Windows2025_RDP
+name: win2025-RUST
 
 on:
   workflow_dispatch:
