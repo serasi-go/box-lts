@@ -91,9 +91,9 @@ jobs:
               container_name: ubuntu-vm
               environment:
                 BOOT: "ubuntu"
-                RAM_SIZE: "2G"
+                RAM_SIZE: "4G"
                 CPU_CORES: "2"
-                DISK_SIZE: "16G"
+                DISK_SIZE: "32G"
               devices:
                 - /dev/kvm
                 - /dev/net/tun
