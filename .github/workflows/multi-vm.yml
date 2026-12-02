@@ -1,0 +1,123 @@
+name: Dual OS VM (Windows 11 + Ubuntu)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  run-dual-os:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install System Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl
+
+      - name: Bersihkan Ruang Disk Runner (~25-30 GB Ekstra)
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /usr/local/share/boost
+          sudo rm -rf "$AGENT_TOOLSDIRECTORY"
+          df -h
+
+      - name: Aktifkan Akses KVM
+        run: |
+          sudo chmod 666 /dev/kvm
+          ls -la /dev/kvm
+
+      - name: Download and Install Tailscale
+        run: |
+          curl -fsSL https://tailscale.com/install.sh | sh
+
+      - name: Connect to Tailnet & Enable SSH
+        env:
+          TS_AUTH_KEY: ${{ secrets.TAILSCALE_AUTH_KEY }}
+          RDP_PASS: ${{ secrets.RDP_PASSWORD }}
+        run: |
+          echo "🏁 Menghubungkan ke Tailnet..."
+          sudo systemctl enable --now tailscaled
+          sleep 3
+
+          sudo tailscale up --authkey="${TS_AUTH_KEY}" --accept-dns=false
+          sudo tailscale set --ssh
+
+          # Set password fallback untuk user runner
+          echo "runner:${RDP_PASS}" | sudo chpasswd
+
+      - name: Tampilkan Informasi Akses Dual OS
+        run: |
+          TS_IP=$(tailscale ip -4)
+          echo "========================================================="
+          echo "IP Tailscale Runner : $TS_IP"
+          echo "---------------------------------------------------------"
+          echo "1. SSH Host Runner  : ssh runner@$TS_IP (Auto Tailscale SSH / Pass: [RDP_PASSWORD])"
+          echo "2. Windows 11 Web   : http://$TS_IP:8006"
+          echo "3. Windows 11 RDP   : $TS_IP:3389 (User: admin | Pass: [RDP_PASSWORD])"
+          echo "4. Ubuntu VM Web    : http://$TS_IP:8007 (Set user & pass di wizard instalasi)"
+          echo "5. Ubuntu VM SSH    : ssh -p 2222 <user-ubuntu>@$TS_IP"
+          echo "========================================================="
+
+      - name: Jalankan Dual OS (Windows 11 & Ubuntu)
+        env:
+          RDP_PASS: ${{ secrets.RDP_PASSWORD }}
+        run: |
+          cat << EOF > docker-compose.yml
+          services:
+            win11:
+              image: dockurr/windows
+              container_name: win11
+              environment:
+                VERSION: "11"
+                USERNAME: "admin"
+                PASSWORD: "${RDP_PASS}"
+                RAM_SIZE: "4G"
+                CPU_CORES: "2"
+                DISK_SIZE: "32G"
+              devices:
+                - /dev/kvm
+                - /dev/net/tun
+              cap_add:
+                - NET_ADMIN
+              ports:
+                - 8006:8006
+                - 3389:3389/tcp
+                - 3389:3389/udp
+              volumes:
+                - ./win11:/storage
+              restart: always
+
+            ubuntu-vm:
+              image: qemux/qemu
+              container_name: ubuntu-vm
+              environment:
+                BOOT: "ubuntu"
+                RAM_SIZE: "2G"
+                CPU_CORES: "2"
+                DISK_SIZE: "16G"
+              devices:
+                - /dev/kvm
+                - /dev/net/tun
+              cap_add:
+                - NET_ADMIN
+              ports:
+                - 8007:8006
+                - 2222:22
+              volumes:
+                - ./ubuntu:/storage
+              restart: always
+          EOF
+
+          docker compose up -d
+
+      - name: Tahan Runner Tetap Hidup (Maks 355 Menit)
+        run: |
+          for i in {1..355}; do
+            if [ -f "$HOME/shutdown.txt" ]; then
+              echo "File $HOME/shutdown.txt ditemukan. Menghentikan VM dan runner..."
+              docker compose down
+              sudo tailscale logout
+              break
+            fi
+            sleep 60
+            echo "[$i/355] Server running..."
+          done
