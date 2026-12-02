@@ -31,15 +31,15 @@ jobs:
 
       - name: Connect to Tailnet & Enable SSH
         env:
-          TS_AUTH_KEY: ${{ secrets.TAILSCALE_AUTH_KEY }}
           RDP_PASS: ${{ secrets.RDP_PASSWORD }}
         run: |
           echo "🏁 Menghubungkan ke Tailnet..."
           sudo systemctl enable --now tailscaled
           sleep 3
-
-          sudo tailscale up --authkey="${TS_AUTH_KEY}" --accept-dns=false
-          sudo tailscale set --ssh
+          sudo tailscaled --tun=userspace-networking > /dev/null 2>&1 &
+          sleep 3
+          sudo tailscale up --accept-dns=false --ssh --hostname=dual
+ 
 
           # Set password fallback untuk user runner
           echo "runner:${RDP_PASS}" | sudo chpasswd
