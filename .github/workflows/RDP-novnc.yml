@@ -51,11 +51,28 @@ jobs:
             Write-Host "  Password     : (Sesuai secret RDP_PASSWORD Anda)" -ForegroundColor Yellow
             Write-Host "==================================================" -ForegroundColor Green
 
-      - name: 4. Setup noVNC (1080p) & Web Audio for Firefox
+       - name: 4. Setup noVNC (1080p), Web Audio, & 3proxy SOCKS5
         shell: pwsh
         run: |
           # 1. Install TightVNC, VB-Cable (Virtual Audio), & FFmpeg
-          choco install tightvnc vb-cable ffmpeg -y --install-arguments="ADDLOCAL=Server SERVER_REGISTER_AS_SERVICE=1 SERVER_ADD_FIREWALL_EXCEPTION=1 SET_USEVNCAUTHENTICATION=1 VALUE_OF_USEVNCAUTHENTICATION=1 SET_PASSWORD=1 VALUE_OF_PASSWORD=123456 SET_ALLOWLOOPBACK=1 VALUE_OF_ALLOWLOOPBACK=1"
+          # choco install tightvnc vb-cable ffmpeg -y --install-arguments="ADDLOCAL=Server SERVER_REGISTER_AS_SERVICE=1 SERVER_ADD_FIREWALL_EXCEPTION=1 SET_USEVNCAUTHENTICATION=1 VALUE_OF_USEVNCAUTHENTICATION=1 SET_PASSWORD=1 VALUE_OF_PASSWORD=123456 SET_ALLOWLOOPBACK=1 VALUE_OF_ALLOWLOOPBACK=1"
+          choco install tightvnc vb-cable ffmpeg 3proxy -y --install-arguments="ADDLOCAL=Server SERVER_REGISTER_AS_SERVICE=1 SERVER_ADD_FIREWALL_EXCEPTION=1 SET_USEVNCAUTHENTICATION=1 VALUE_OF_USEVNCAUTHENTICATION=1 SET_PASSWORD=1 VALUE_OF_PASSWORD=123456 SET_ALLOWLOOPBACK=1 VALUE_OF_ALLOWLOOPBACK=1"
+
+          # 2. Buat konfigurasi 3proxy (SOCKS5 di port 50800) & ekspos via Tailscale Serve
+          $proxyCfg = @"
+          nserver 1.1.1.1
+          nserver 8.8.8.8
+          nscache 65536
+          timeouts 1 5 30 60 180 1800 15 60
+          auth none
+          allow *
+          socks -p50800
+          flush
+          "@
+          Set-Content -Path "C:\3proxy.cfg" -Value $proxyCfg
+          Start-Process -NoNewWindow -FilePath "3proxy" -ArgumentList "C:\3proxy.cfg"
+          Start-Sleep -Seconds 2
+          & "C:\Program Files\Tailscale\tailscale.exe" serve --bg --tcp=50800 tcp://127.0.0.1:50800
 
           # 2. Ubah resolusi layar ke 1920x1080 (Full HD)
           Add-Type -TypeDefinition @"
