@@ -1,4 +1,4 @@
-name: Win2025_NOVNC
+name: SERVER25_PROXY
 
 on:
   workflow_dispatch:
