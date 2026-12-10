@@ -1,4 +1,4 @@
-name: 2 - Worker A (10 Menit)
+name: 2 - Worker A (k3s 5 Menit)
 
 on:
   workflow_dispatch:
@@ -6,29 +6,40 @@ on:
 jobs:
   jalan-worker-2:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
-      - name: Jalankan Tailscale & Layanan (10 Menit)
+      - name: Checkout manifest k8s dari repo
+        uses: actions/checkout@v4
+
+      - name: Jalankan Tailscale
         run: |
-          echo "Memulai Worker A di ${{ github.repository }} (branch: ${{ github.ref_name }})"
           curl -fsSL https://tailscale.com/install.sh | sh
           sleep 2
           sudo tailscaled --tun=userspace-networking > /dev/null 2>&1 & 
-          sleep 2 
           sudo tailscale up --authkey="${{ secrets.TAILSCALE_AUTH_KEY }}" --accept-dns=false --ssh --hostname=usa
-          echo "Tailscale aktif, menunggu selama 10 menit (600 detik)..."
-          sleep 300
+
+      - name: Install & Jalankan k3s
+        run: |
+          TS_IP=$(tailscale ip -4)
+          curl -sfL https://k3s.io | sh -s - --write-kubeconfig-mode 644 --tls-san="$TS_IP" --tls-san="usa"
+          kubectl wait --for=condition=Ready nodes --all --timeout=120s
+          kubectl get nodes
           
-          sudo tailscale down
-          sudo pkill -f tailscaled
-          sudo rm -f /var/run/tailscale/tailscaled.sock
+          if [ -d "./k8s" ]; then
+            kubectl apply -f ./k8s/
+          fi
+
+      - name: Tahan sesi selama 5 Menit
+        run: |
+          echo "Cluster k3s aktif di hostname: usa ($(tailscale ip -4))"
+          sleep 300
 
       - name: Estafet ke Worker 3
         if: always()
         env:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
         run: |
-          echo "Waktu 10 menit selesai. Memanggil worker-3.yml..."
           gh workflow run worker-3.yml \
             --repo ${{ github.repository }} \
             --ref ${{ github.ref_name }}
+
