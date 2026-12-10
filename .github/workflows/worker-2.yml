@@ -52,6 +52,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
         run: |
+          sudo tailscale down
+          sudo pkill -f tailscaled
+          sudo rm -f /var/run/tailscale/tailscaled.sock
+          
           gh workflow run worker-3.yml \
             --repo ${{ github.repository }} \
             --ref ${{ github.ref_name }}
