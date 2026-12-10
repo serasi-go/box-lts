@@ -1,1 +1,32 @@
+name: 3 - Worker B (10 Menit)
 
+on:
+  workflow_dispatch:
+
+jobs:
+  jalan-worker-2:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Jalankan Tailscale & Layanan (10 Menit)
+        run: |
+          echo "Memulai Worker A di ${{ github.repository }} (branch: ${{ github.ref_name }})"
+          curl -fsSL https://tailscale.com/install.sh | sh
+          sleep 2
+          sudo tailscaled --tun=userspace-networking > /dev/null 2>&1 & 
+          sleep 2 
+          sudo tailscale up --authkey="${{ secrets.TAILSCALE_AUTH_KEY }}" --accept-dns=false --ssh --hostname=usa
+          echo "Tailscale aktif, menunggu selama 10 menit (600 detik)..."
+          sleep 600
+          
+          sudo tailscale down
+          sudo pkill -f tailscaled
+          sudo rm -f /var/run/tailscale/tailscaled.sock
+
+      - name: Estafet ke Worker 3
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: |
+          echo "Waktu 10 menit selesai. Memanggil worker-2.yml..."
+        
