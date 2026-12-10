@@ -45,7 +45,7 @@ jobs:
       - name: Tahan sesi selama 5 Menit
         run: |
           echo "Cluster k3s aktif di hostname: usa ($(tailscale ip -4))"
-          sleep 300
+          sleep 1200
 
       - name: Estafet ke Worker 3
         if: always()
