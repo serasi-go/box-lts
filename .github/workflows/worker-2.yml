@@ -6,7 +6,7 @@ on:
 jobs:
   jalan-worker-2:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 90
     steps:
       - name: Checkout manifest k8s dari repo
         uses: actions/checkout@v4
