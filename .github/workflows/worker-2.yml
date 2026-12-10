@@ -52,11 +52,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
         run: |
-          sudo tailscale down
-          sudo tailscale logout 
-          sudo pkill -f tailscaled
-          sudo pkill tailscaled
-          sudo pkill -9 tailscaled
+          sudo tailscale down || true
+          sudo tailscale logout || true
+          sudo pkill -f tailscaled || true
+          sudo pkill tailscaled || true
+          sudo pkill -9 tailscaled || true
           sudo rm -f /var/run/tailscale/tailscaled.sock
  
 
