@@ -7,6 +7,11 @@ jobs:
   mulai-estafet:
     runs-on: ubuntu-latest
     steps:
+      - name: Cek variabel repo & branch
+        run: |
+          echo "Target Repo   : ${{ github.repository }}"
+          echo "Target Branch : ${{ github.ref_name }}"
+
       - name: Lempar ke Worker 2
         env:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
