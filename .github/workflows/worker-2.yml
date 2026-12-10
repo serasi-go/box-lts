@@ -18,6 +18,10 @@ jobs:
           sudo tailscale up --authkey="${{ secrets.TAILSCALE_AUTH_KEY }}" --accept-dns=false --ssh --hostname=usa
           echo "Tailscale aktif, menunggu selama 10 menit (600 detik)..."
           sleep 600
+          
+          sudo tailscale down
+          sudo pkill -f tailscaled
+          sudo rm -f /var/run/tailscale/tailscaled.sock
 
       - name: Estafet ke Worker 3
         if: always()
