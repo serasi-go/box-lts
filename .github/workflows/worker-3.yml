@@ -8,17 +8,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - name: Jalankan Tailscale & Layanan (5 Jam)
+      - name: Jalankan Tailscale & Layanan (10 menit)
         run: |
           echo "Memulai Worker B di ${{ github.repository }} (branch: ${{ github.ref_name }})"
           curl -fsSL https://tailscale.com | sh
           sudo tailscale up --authkey="${{ secrets.TAILSCALE_AUTH_KEY }}" --ssh
           echo "Tailscale aktif, menunggu selama 5 jam (18000 detik)..."
-          sleep 18000
+          sleep 600
 
       - name: Estafet Kembali ke Worker 2
         if: always()
         env:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
         run: |
-          echo "Waktu 5 jam selesai. Memanggil worker-2.yml..."
+          echo "Waktu 10 menit selesai. Memanggil worker-2.yml..."
