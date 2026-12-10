@@ -1,0 +1,16 @@
+name: 1 - Estafet (Mulai)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  mulai-estafet:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lempar ke Worker 2
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: |
+          gh workflow run worker-2.yml \
+            --repo ${{ github.repository }} \
+            --ref ${{ github.ref_name }}
