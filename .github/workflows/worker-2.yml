@@ -23,11 +23,17 @@ jobs:
           TS_IP=$(tailscale ip -4)
           K3S_SCRIPT=$(printf '%s://%s.%s' 'https' 'get' 'k3s.io')
           curl -sfL "$K3S_SCRIPT" | sh -s - --write-kubeconfig-mode 644 --tls-san="$TS_IP" --tls-san="usa"
-          sudo kubectl wait --for=condition=Ready nodes --all --timeout=120s
-          sudo kubectl get nodes
+          
+          mkdir -p ~/.kube
+          sudo cp /etc/rancher/k3s/k3s.yaml ~/.kube/config
+          sudo chown $(id -u):$(id -g) ~/.kube/config
+          export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+          
+          sudo k3s kubectl wait --for=condition=Ready nodes --all --timeout=120s
+          sudo k3s kubectl get nodes
           
           if [ -d "./k8s" ]; then
-            sudo kubectl apply -f ./k8s/
+            sudo k3s kubectl apply -f ./k8s/
           fi
 
 
