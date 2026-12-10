@@ -29,13 +29,18 @@ jobs:
           sudo chown $(id -u):$(id -g) ~/.kube/config
           export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
           
+          # Tunggu sampai node terdaftar di API server
+          until [ -n "$(sudo k3s kubectl get nodes -o name 2>/dev/null)" ]; do
+            echo "Menunggu node k3s terdaftar..."
+            sleep 3
+          done
+          
           sudo k3s kubectl wait --for=condition=Ready nodes --all --timeout=120s
           sudo k3s kubectl get nodes
           
           if [ -d "./k8s" ]; then
             sudo k3s kubectl apply -f ./k8s/
           fi
-
 
       - name: Tahan sesi selama 5 Menit
         run: |
