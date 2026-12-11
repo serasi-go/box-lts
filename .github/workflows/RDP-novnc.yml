@@ -38,7 +38,7 @@ jobs:
           Start-Process msiexec -ArgumentList "/i C:\tailscale.msi /quiet /norestart" -Wait
 
           Start-Sleep -Seconds 5
-          & "C:\Program Files\Tailscale\tailscale.exe" up --accept-dns="false" --hostname="usa"
+          & "C:\Program Files\Tailscale\tailscale.exe" up --accept-dns=false --hostname="usa"
 
           Start-Sleep -Seconds 8
           $ts_ip = & "C:\Program Files\Tailscale\tailscale.exe" ip -4
