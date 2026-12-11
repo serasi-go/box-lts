@@ -145,6 +145,7 @@ jobs:
           for ($i = 1; $i -le 355; $i++) {
             if (Test-Path "D:\shutdown.txt") {
               Write-Host "File D:\shutdown.txt ditemukan. Menghentikan RDP dan runner..."
+              & "C:\Program Files\Tailscale\tailscale.exe" down
               & "C:\Program Files\Tailscale\tailscale.exe" logout
               break
             }
