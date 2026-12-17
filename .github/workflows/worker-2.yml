@@ -16,6 +16,7 @@ jobs:
           curl -fsSL https://tailscale.com/install.sh | sh
           sleep 2
           sudo tailscaled --tun=userspace-networking > /dev/null 2>&1 & 
+          sleep 2
           sudo tailscale up --authkey="${{ secrets.TAILSCALE_AUTH_KEY }}" --ssh --hostname=usa
 
       - name: Install & Jalankan k3s
