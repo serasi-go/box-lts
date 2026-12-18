@@ -1,0 +1,161 @@
+name: Ubuntu Runner (Ubuntu+Windows11 K3s)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  run-dual-os:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Install System Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl
+
+      - name: Bersihkan Ruang Disk Runner (~25-30 GB Ekstra)
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /usr/local/share/boost
+          sudo rm -rf "$AGENT_TOOLSDIRECTORY"
+          df -h
+
+      - name: Aktifkan Akses KVM
+        run: |
+          sudo chmod 666 /dev/kvm
+          ls -la /dev/kvm
+
+      - name: Download and Install Tailscale
+        run: |
+          curl -fsSL https://tailscale.com/install.sh | sh
+
+      - name: Connect to Tailnet & Enable SSH
+        env:
+          RDP_PASS: ${{ secrets.RDP_PASSWORD }}
+        run: |
+          echo "🏁 Menghubungkan ke Tailnet..."
+          sudo systemctl enable --now tailscaled
+          sleep 3
+          sudo tailscaled --tun=userspace-networking > /dev/null 2>&1 &
+          sleep 3
+          sudo tailscale up --ssh --hostname=dual
+
+          # Set password fallback untuk user runner
+          echo "runner:${RDP_PASS}" | sudo chpasswd
+
+      - name: Install dan Jalankan K3s
+        run: |
+          echo "🚀 Menginstal K3s..."
+          curl -sfL https://get.k3s.io | sh -s - --write-kubeconfig-mode 644
+
+          # Konfigurasi kubeconfig untuk user runner
+          mkdir -p ~/.kube
+          sudo cp /etc/rancher/k3s/k3s.yaml ~/.kube/config
+          sudo chown $(id -u):$(id -g) ~/.kube/config
+          chmod 600 ~/.kube/config
+          echo 'export KUBECONFIG=~/.kube/config' >> ~/.bashrc
+          export KUBECONFIG=~/.kube/config
+          
+          # Tunggu hingga node K3s berstatus Ready
+          echo "Menunggu cluster K3s siap..."
+          until kubectl get nodes | grep -q " Ready"; do
+            sleep 3
+          done
+          kubectl get nodes
+
+      - name: Tampilkan Informasi Akses Ubuntu Runner OS
+        run: |
+          TS_IP=$(tailscale ip -4)
+          echo "========================================================="
+          echo "IP Tailscale Runner : $TS_IP"
+          echo "---------------------------------------------------------"
+          echo "1. SSH Host Runner  : ssh runner@$TS_IP (Auto Tailscale SSH / Pass: [RDP_PASSWORD])"
+          echo "2. Windows 11 Web   : http://$TS_IP:8006"
+          echo "3. Windows 11 RDP   : $TS_IP:3389 (User: admin | Pass: [RDP_PASSWORD])"
+          echo "========================================================="
+
+      - name: Jalankan Pod OS Windows 11 di K3s
+        env:
+          RDP_PASS: ${{ secrets.RDP_PASSWORD }}
+        run: |
+          mkdir -p "$HOME/win11"
+          cat << EOF > win11-k3s.yaml
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: win11
+            labels:
+              app: win11
+          spec:
+            hostNetwork: true
+            dnsPolicy: ClusterFirstWithHostNet
+            containers:
+              - name: win11
+                image: dockurr/windows
+                env:
+                  - name: VERSION
+                    value: "11"
+                  - name: USERNAME
+                    value: "admin"
+                  - name: PASSWORD
+                    value: "${RDP_PASS}"
+                  - name: RAM_SIZE
+                    value: "12G"
+                  - name: CPU_CORES
+                    value: "4"
+                  - name: DISK_SIZE
+                    value: "64G"
+                securityContext:
+                  privileged: true
+                  capabilities:
+                    add:
+                      - NET_ADMIN
+                ports:
+                  - containerPort: 8006
+                    hostPort: 8006
+                    protocol: TCP
+                  - containerPort: 3389
+                    hostPort: 3389
+                    protocol: TCP
+                  - containerPort: 3389
+                    hostPort: 3389
+                    protocol: UDP
+                volumeMounts:
+                  - name: storage
+                    mountPath: /storage
+                  - name: dev-kvm
+                    mountPath: /dev/kvm
+                  - name: dev-net-tun
+                    mountPath: /dev/net/tun
+            volumes:
+              - name: storage
+                hostPath:
+                  path: $HOME/win11
+                  type: DirectoryOrCreate
+              - name: dev-kvm
+                hostPath:
+                  path: /dev/kvm
+                  type: CharDevice
+              - name: dev-net-tun
+                hostPath:
+                  path: /dev/net/tun
+                  type: CharDevice
+            restartPolicy: Always
+          EOF
+
+          kubectl apply -f win11-k3s.yaml
+          kubectl get pods -o wide
+
+      - name: Tahan Ubuntu Runner Tetap Hidup (Maks 355 Menit)
+        run: |
+          for i in {1..355}; do
+            if [ -f "$HOME/shutdown.txt" ]; then
+              echo "File $HOME/shutdown.txt ditemukan. Menghentikan Pod K3s dan runner..."
+              kubectl delete -f win11-k3s.yaml
+              sudo /usr/local/bin/k3s-killall.sh
+              sudo tailscale logout
+              break
+            fi
+            sleep 60
+            echo "[$i/355] Server running..."
+          done
