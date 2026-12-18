@@ -38,7 +38,7 @@ jobs:
           sleep 3
           sudo tailscaled --tun=userspace-networking > /dev/null 2>&1 &
           sleep 3
-          sudo tailscale up --ssh --hostname=dual
+          sudo tailscale up --ssh --hostname=kube
 
           # Set password fallback untuk user runner
           echo "runner:${RDP_PASS}" | sudo chpasswd
