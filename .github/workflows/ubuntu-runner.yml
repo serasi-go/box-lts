@@ -92,7 +92,9 @@ jobs:
           for i in {1..355}; do
             if [ -f "$HOME/shutdown.txt" ]; then
               echo "File $HOME/shutdown.txt ditemukan. Menghentikan VM dan runner..."
-              docker compose down
+              docker compose down 
+              sleep 2
+              sudo tailscale down
               sudo tailscale logout
               break
             fi
