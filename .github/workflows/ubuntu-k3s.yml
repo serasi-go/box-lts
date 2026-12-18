@@ -158,6 +158,7 @@ jobs:
               echo "File $HOME/shutdown.txt ditemukan. Menghentikan Pod K3s dan runner..."
               kubectl delete -f win11-k3s.yaml
               sudo /usr/local/bin/k3s-killall.sh
+              sudo tailscale down
               sudo tailscale logout
               break
             fi
