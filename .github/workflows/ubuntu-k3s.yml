@@ -38,15 +38,20 @@ jobs:
           sleep 3
           sudo tailscaled --tun=userspace-networking > /dev/null 2>&1 &
           sleep 3
-          sudo tailscale up --ssh --hostname=kube
+          sudo tailscale up --ssh --hostname=dual
 
           # Set password fallback untuk user runner
           echo "runner:${RDP_PASS}" | sudo chpasswd
 
       - name: Install dan Jalankan K3s
         run: |
-          echo "🚀 Menginstal K3s..."
-          curl -sfL https://get.k3s.io | sh -s - --write-kubeconfig-mode 644
+          echo "🚀 Menginstal K3s dengan data-dir di /mnt/k3s..."
+          sudo mkdir -p /mnt/k3s
+          curl -sfL https://get.k3s.io | sh -s - \
+            --write-kubeconfig-mode 644 \
+            --data-dir /mnt/k3s \
+            --disable=traefik \
+            --disable=metrics-server
 
           # Konfigurasi kubeconfig untuk user runner
           mkdir -p ~/.kube
@@ -56,15 +61,13 @@ jobs:
           echo 'export KUBECONFIG=~/.kube/config' >> ~/.bashrc
           echo "KUBECONFIG=$HOME/.kube/config" >> $GITHUB_ENV
 
-          # Tunggu hingga node Ready DAN ServiceAccount default tersedia
-          echo "Menunggu cluster K3s dan ServiceAccount default siap..."
+          # Tunggu hingga node Ready dan ServiceAccount default tersedia
           until kubectl get nodes | grep -q " Ready"; do
             sleep 3
           done
           until kubectl get serviceaccount default >/dev/null 2>&1; do
             sleep 2
-          done
-          kubectl get nodes
+          done 
 
       - name: Tampilkan Informasi Akses Ubuntu Runner OS
         run: |
