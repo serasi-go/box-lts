@@ -54,12 +54,15 @@ jobs:
           sudo chown $(id -u):$(id -g) ~/.kube/config
           chmod 600 ~/.kube/config
           echo 'export KUBECONFIG=~/.kube/config' >> ~/.bashrc
-          export KUBECONFIG=~/.kube/config
-          
-          # Tunggu hingga node K3s berstatus Ready
-          echo "Menunggu cluster K3s siap..."
+          echo "KUBECONFIG=$HOME/.kube/config" >> $GITHUB_ENV
+
+          # Tunggu hingga node Ready DAN ServiceAccount default tersedia
+          echo "Menunggu cluster K3s dan ServiceAccount default siap..."
           until kubectl get nodes | grep -q " Ready"; do
             sleep 3
+          done
+          until kubectl get serviceaccount default >/dev/null 2>&1; do
+            sleep 2
           done
           kubectl get nodes
 
