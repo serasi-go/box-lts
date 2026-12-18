@@ -84,7 +84,8 @@ jobs:
         env:
           RDP_PASS: ${{ secrets.RDP_PASSWORD }}
         run: |
-          mkdir -p "$HOME/win11"
+          sudo mkdir -p /mnt/win11
+          sudo chmod 777 /mnt/win11
           cat << EOF > win11-k3s.yaml
           apiVersion: v1
           kind: Pod
@@ -93,8 +94,6 @@ jobs:
             labels:
               app: win11
           spec:
-            hostNetwork: true
-            dnsPolicy: ClusterFirstWithHostNet
             containers:
               - name: win11
                 image: dockurr/windows
@@ -106,11 +105,11 @@ jobs:
                   - name: PASSWORD
                     value: "${RDP_PASS}"
                   - name: RAM_SIZE
-                    value: "12G"
+                    value: "13G"
                   - name: CPU_CORES
                     value: "4"
                   - name: DISK_SIZE
-                    value: "64G"
+                    value: "100G"
                 securityContext:
                   privileged: true
                   capabilities:
@@ -136,7 +135,7 @@ jobs:
             volumes:
               - name: storage
                 hostPath:
-                  path: $HOME/win11
+                  path: /mnt/win11
                   type: DirectoryOrCreate
               - name: dev-kvm
                 hostPath:
